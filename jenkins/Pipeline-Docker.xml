@@ -1,0 +1,129 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1624.ve973eb_34e031">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2293.v6e7193cec599"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2293.v6e7193cec599">
+      <jobProperties/>
+      <triggers/>
+      <parameters/>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4403.4405.va_b_cdb_b_d0b_89f">
+    <script>pipeline {
+    agent any
+
+    stages {
+        stage(&apos;Checkout&apos;) {
+            steps {
+                git branch: &apos;main&apos;, url: &apos;https://github.com/mohamed23385/DevOps-AppGestionDesProjets.git&apos;
+            }
+        }
+
+        stage(&apos;Docker - Prepare&apos;) {
+            steps {
+                writeFile file: &apos;docker-compose.yml&apos;, text: &apos;&apos;&apos;services:
+  db:
+    image: mysql:8.0
+    container_name: projet-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: test_db
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - app-net
+    healthcheck:
+      test: [&quot;CMD&quot;, &quot;mysqladmin&quot;, &quot;ping&quot;, &quot;-h&quot;, &quot;127.0.0.1&quot;, &quot;-uroot&quot;, &quot;-proot&quot;]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backend:
+    build: ./backend
+    container_name: projet-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: &quot;jdbc:mysql://db:3306/test_db?createDatabaseIfNotExist=true&amp;useSSL=false&amp;allowPublicKeyRetrieval=true&quot;
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    ports:
+      - &quot;8089:8080&quot;
+    networks:
+      - app-net
+    restart: on-failure
+
+  frontend:
+    build: ./frontend
+    container_name: projet-frontend
+    depends_on:
+      - backend
+    ports:
+      - &quot;4200:80&quot;
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    driver: bridge
+
+volumes:
+  db-data:
+&apos;&apos;&apos;
+                writeFile file: &apos;backend/Dockerfile&apos;, text: &apos;&apos;&apos;FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY . .
+RUN mvn -q clean package -DskipTests
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /app/target/*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT [&quot;java&quot;, &quot;-jar&quot;, &quot;app.jar&quot;]
+&apos;&apos;&apos;
+                writeFile file: &apos;frontend/Dockerfile&apos;, text: &apos;&apos;&apos;FROM node:22-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm install --legacy-peer-deps
+COPY . .
+RUN npm run build
+RUN mkdir -p /out &amp;&amp; if [ -d dist/*/browser ]; then cp -r dist/*/browser/. /out/; else cp -r dist/*/. /out/; fi
+
+FROM nginx:alpine
+COPY --from=build /out/ /usr/share/nginx/html/
+EXPOSE 80
+&apos;&apos;&apos;
+            }
+        }
+
+        stage(&apos;Docker - Build&apos;) {
+            steps {
+                sh &apos;docker compose build backend&apos;
+                sh &apos;docker compose build frontend&apos;
+            }
+        }
+
+        stage(&apos;Docker - Deploy&apos;) {
+            steps {
+                sh &apos;docker compose up -d&apos;
+            }
+        }
+
+        stage(&apos;Verification&apos;) {
+            steps {
+                sh &apos;docker compose ps&apos;
+            }
+        }
+    }
+}</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>
