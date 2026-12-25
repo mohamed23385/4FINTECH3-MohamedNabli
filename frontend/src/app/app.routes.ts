@@ -1,3 +1,7 @@
+import { Assistant } from './pages/bonus/assistant';
+import { StatsEquipes } from './pages/bonus/stats-equipes';
+import { RechercheProjets } from './pages/bonus/recherche-projets';
+import { Budget } from './pages/bonus/budget';
 import { Routes } from '@angular/router';
 import { EntreprisesComponent } from './pages/entreprises/entreprises';
 import { EquipesComponent } from './pages/equipes/equipes';
@@ -10,4 +14,8 @@ export const routes: Routes = [
   { path: 'equipes',           component: EquipesComponent },
   { path: 'projets',           component: ProjetsComponent },
   { path: 'projets-detailles', component: ProjetsDetaillesComponent },
+  { path: 'assistant', component: Assistant },
+  { path: 'stats-equipes', component: StatsEquipes },
+  { path: 'recherche-projets', component: RechercheProjets },
+  { path: 'budget', component: Budget },
 ];
