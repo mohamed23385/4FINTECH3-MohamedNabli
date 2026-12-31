@@ -9,7 +9,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: mohamednabli/frontend:1.0
+          image: mohamednabli/mohamednabli-4fintech3-gestionprojets-frontend:1.0
           ports: [{containerPort: 80}]
 ---
 apiVersion: v1

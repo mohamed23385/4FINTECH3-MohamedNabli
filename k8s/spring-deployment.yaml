@@ -23,7 +23,7 @@ spec:
     spec:
       containers:
         - name: spring
-          image: mohamednabli/backend:1.1
+          image: mohamednabli/mohamednabli-4fintech3-gestionprojets-backend:1.0
           ports: [{containerPort: 8080}]
           envFrom:
             - configMapRef: {name: spring-config}
